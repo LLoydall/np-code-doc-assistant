@@ -4,7 +4,10 @@ services:
     ports:
       - "3001:3001"
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env or the shell}
+      # Model provider: "openai" (default) or "huggingface".
+      MODEL_PROVIDER: ${MODEL_PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HF_TOKEN: ${HF_TOKEN:-}
       # Optional: for private GitHub repos and higher API rate limits.
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     volumes:

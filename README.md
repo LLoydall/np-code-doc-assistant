@@ -8,19 +8,22 @@ it uses, and so on. Answers cite the files they came from.
 - **Server:** Node.js + TypeScript + Express
 - **Agent orchestration:** LangChain.js + LangGraph (state-machine RAG graph)
 - **Frontend:** React + Vite
-- **Retrieval:** OpenAI embeddings over an in-memory vector index with disk persistence
+- **Model providers:** OpenAI (default) or HuggingFace Inference Providers —
+  switch with `MODEL_PROVIDER=huggingface`
+- **Retrieval:** embedding search over an in-memory vector index with disk persistence
 
 ![Screenshot](docs/screenshot.png)
 <!-- TODO: add a screenshot of the running app (docs/screenshot.png) and, if time permits, a short demo video -->
 
 ## Quick setup
 
-Prerequisites: Node.js ≥ 20, an OpenAI API key.
+Prerequisites: Node.js ≥ 20, and either an OpenAI API key **or** a HuggingFace
+token (with Inference Providers access).
 
 **Option A — Docker (everything in one container):**
 
 ```sh
-echo "OPENAI_API_KEY=sk-..." > .env
+echo "OPENAI_API_KEY=sk-..." > .env   # or: MODEL_PROVIDER=huggingface + HF_TOKEN=hf_...
 docker compose up --build
 # open http://localhost:3001
 ```
@@ -28,7 +31,7 @@ docker compose up --build
 **Option B — local dev:**
 
 ```sh
-cd server && cp .env.example .env   # add your OPENAI_API_KEY
+cd server && cp .env.example .env   # add OPENAI_API_KEY, or set MODEL_PROVIDER=huggingface + HF_TOKEN
 npm install && npm run dev          # API on :3001
 
 cd web && npm install && npm run dev  # UI on :5173 (proxies /api to :3001)
@@ -86,18 +89,33 @@ steps slot in as extra nodes without restructuring the service.
 
 ## RAG/LLM approach & decisions
 
-**LLM: `gpt-4o-mini` (default, configurable).** Considered: GPT-4o, Claude,
-local models. For a Q&A-over-code workload, answer quality differences between
-the mini and flagship tiers are small relative to retrieval quality, and mini is
-~30× cheaper and noticeably faster. Temperature is pinned to 0 for factual,
-reproducible answers. The base URL is configurable, so any OpenAI-compatible
-gateway (Azure OpenAI, a LiteLLM proxy, etc.) works without code changes.
+**LLM: `gpt-4o-mini` via OpenAI (default), or any chat model hosted on
+HuggingFace Inference Providers.** Considered: GPT-4o, Claude, local models.
+For a Q&A-over-code workload, answer quality differences between the mini and
+flagship tiers are small relative to retrieval quality, and mini is ~30×
+cheaper and noticeably faster. Temperature is pinned to 0 for factual,
+reproducible answers.
 
-**Embeddings: `text-embedding-3-small`.** Considered: `text-embedding-3-large`,
-open-source models (bge, e5) via a local server. The small model is cheap, fast,
-and strong on code; the large model's gains don't justify 4× the cost for this
-use case. A local model would remove the external dependency but adds an ops
-burden that fights the "simple to run" goal.
+The provider is selected with `MODEL_PROVIDER=openai|huggingface`
+(`server/src/rag/models.ts`). HuggingFace Inference Providers expose an
+OpenAI-compatible chat-completions endpoint, so both providers use LangChain's
+`ChatOpenAI` — only the base URL, key, and model differ — which means the whole
+LangGraph chain works identically under either provider. The base URLs are
+configurable, so any OpenAI-compatible gateway (Azure OpenAI, a LiteLLM proxy,
+etc.) works without code changes.
+
+**Embeddings: `text-embedding-3-small` (OpenAI) or
+`sentence-transformers/all-MiniLM-L6-v2` (HuggingFace).** Considered:
+`text-embedding-3-large`, running open-source models fully locally. The small
+OpenAI model is cheap, fast, and strong on code; the large model's gains don't
+justify 4× the cost for this use case. On the HF side, embeddings call the
+router's feature-extraction pipeline through a small `Embeddings` implementation
+(`server/src/rag/hfEmbeddings.ts`) written directly over `fetch` — the
+`@langchain/community` package was deliberately rejected here because its peer
+dependency ranges conflict with the rest of this tree, and the actual
+integration is a single POST. A fully local model (e.g. via Ollama) would
+remove the external dependency but adds an ops burden that fights the "simple
+to run" goal; it slots into the same factory if wanted.
 
 **Vector database: in-memory store with JSON snapshot persistence.** Considered:
 Qdrant, pgvector, Chroma. For a single-codebase, single-user demo, running a
