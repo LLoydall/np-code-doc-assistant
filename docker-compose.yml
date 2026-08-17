@@ -1,0 +1,18 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in .env or the shell}
+      # Optional: for private GitHub repos and higher API rate limits.
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    volumes:
+      - app-data:/app/data
+      # Optional: mount a local codebase to ingest it via the "Local folder" tab
+      # (use container path /code in the UI).
+      # - /absolute/path/on/host:/code:ro
+    restart: unless-stopped
+
+volumes:
+  app-data:
