@@ -5,11 +5,20 @@ import { z } from "zod";
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3001),
   DATA_DIR: z.string().default("./data"),
+  // Model provider: "openai" (default) or "huggingface" (HF Inference Providers
+  // router, OpenAI-compatible chat + feature-extraction embeddings).
+  MODEL_PROVIDER: z.enum(["openai", "huggingface"]).default("openai"),
   // OpenAI is the default provider; both are overridable for experimentation.
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_BASE_URL: z.string().url().optional(),
   CHAT_MODEL: z.string().default("gpt-4o-mini"),
   EMBEDDING_MODEL: z.string().default("text-embedding-3-small"),
+  // HuggingFace provider settings (used when MODEL_PROVIDER=huggingface).
+  HF_TOKEN: z.string().optional(),
+  HF_CHAT_MODEL: z.string().default("meta-llama/Llama-3.1-8B-Instruct"),
+  HF_EMBEDDING_MODEL: z.string().default("sentence-transformers/all-MiniLM-L6-v2"),
+  // Router root; chat uses `${HF_BASE_URL}/v1`, embeddings `${HF_BASE_URL}/hf-inference`.
+  HF_BASE_URL: z.string().url().default("https://router.huggingface.co"),
   // Optional token for private GitHub repos.
   GITHUB_TOKEN: z.string().optional(),
   // Retrieval tuning.

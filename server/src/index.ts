@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { config } from "./config.js";
 import { log } from "./observability.js";
+import { resolvedModelNames } from "./rag/models.js";
 import { AssistantService } from "./service.js";
 
 async function main(): Promise<void> {
@@ -11,8 +12,8 @@ async function main(): Promise<void> {
   app.listen(config.PORT, () => {
     log("server_started", {
       port: config.PORT,
-      chatModel: config.CHAT_MODEL,
-      embeddingModel: config.EMBEDDING_MODEL,
+      provider: config.MODEL_PROVIDER,
+      ...resolvedModelNames(config),
       dataDir: config.DATA_DIR,
     });
   });

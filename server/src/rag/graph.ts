@@ -4,6 +4,7 @@ import { AIMessage, BaseMessage, HumanMessage } from "@langchain/core/messages";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { config } from "../config.js";
 import { log } from "../observability.js";
+import { resolvedModelNames } from "./models.js";
 import type { CodebaseIndex, SearchHit } from "./store.js";
 import { ANSWER_PROMPT, NO_CONTEXT_ANSWER } from "./prompts.js";
 
@@ -127,7 +128,7 @@ export async function runChat(
   return {
     answer: result.answer,
     sources,
-    model: config.CHAT_MODEL,
+    model: resolvedModelNames(config).chat,
     latencyMs,
     noRelevantContext: hits.length === 0,
   };

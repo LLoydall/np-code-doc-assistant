@@ -6,6 +6,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { config } from "./config.js";
 import { logError, requestLogger } from "./observability.js";
+import { MissingCredentialError } from "./rag/models.js";
 import { AssistantService, IndexNotReadyError } from "./service.js";
 
 const ingestSchema = z.object({
@@ -58,7 +59,7 @@ export function createApp(service: AssistantService): Express {
     } catch (error) {
       logError("ingest_failed", error);
       const message = error instanceof Error ? error.message : "Ingestion failed";
-      const status = message.includes("OPENAI_API_KEY") ? 503 : 422;
+      const status = error instanceof MissingCredentialError ? 503 : 422;
       res.status(status).json({ error: message });
     }
   });
@@ -79,7 +80,7 @@ export function createApp(service: AssistantService): Express {
       }
       logError("chat_failed", error);
       const message = error instanceof Error ? error.message : "Chat failed";
-      const status = message.includes("OPENAI_API_KEY") ? 503 : 500;
+      const status = error instanceof MissingCredentialError ? 503 : 500;
       res.status(status).json({ error: message });
     }
   });

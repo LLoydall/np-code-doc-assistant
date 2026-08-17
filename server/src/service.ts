@@ -1,24 +1,20 @@
 import path from "node:path";
-import { ChatOpenAI, OpenAIEmbeddings } from "@langchain/openai";
 import { config } from "./config.js";
 import { log } from "./observability.js";
 import { chunkFiles } from "./ingestion/chunker.js";
 import { loadGitHubRepo, loadLocalDirectory, type LoadedSource } from "./ingestion/loader.js";
 import { CodebaseIndex } from "./rag/store.js";
+import {
+  createChatModel,
+  createEmbeddings,
+  hasCredentials,
+  resolvedModelNames,
+} from "./rag/models.js";
 import { buildChatGraph, runChat, toChatHistory, type ChatGraph, type ChatResult } from "./rag/graph.js";
 
 export type IngestSource =
   | { type: "local"; path: string }
   | { type: "github"; url: string };
-
-function requireApiKey(): string {
-  if (!config.OPENAI_API_KEY) {
-    throw new Error(
-      "OPENAI_API_KEY is not configured. Set it in the server environment to enable ingestion and chat.",
-    );
-  }
-  return config.OPENAI_API_KEY;
-}
 
 /**
  * Application service: owns the singleton index, chat graph, and ingestion
@@ -31,12 +27,8 @@ export class AssistantService {
 
   private ensureIndex(): CodebaseIndex {
     if (!this.index) {
-      const apiKey = requireApiKey();
-      const embeddings = new OpenAIEmbeddings({
-        apiKey,
-        model: config.EMBEDDING_MODEL,
-        configuration: config.OPENAI_BASE_URL ? { baseURL: config.OPENAI_BASE_URL } : undefined,
-      });
+      // Throws MissingCredentialError when the active provider has no key set.
+      const embeddings = createEmbeddings(config);
       this.index = new CodebaseIndex(embeddings, path.join(config.DATA_DIR, "index.json"));
     }
     return this.index;
@@ -44,13 +36,7 @@ export class AssistantService {
 
   private ensureGraph(): ChatGraph {
     if (!this.graph) {
-      const apiKey = requireApiKey();
-      const model = new ChatOpenAI({
-        apiKey,
-        model: config.CHAT_MODEL,
-        temperature: 0,
-        configuration: config.OPENAI_BASE_URL ? { baseURL: config.OPENAI_BASE_URL } : undefined,
-      });
+      const model = createChatModel(config);
       this.graph = buildChatGraph({ index: this.ensureIndex(), model });
     }
     return this.graph;
@@ -58,11 +44,14 @@ export class AssistantService {
 
   /** Restore a persisted index on boot so restarts don't require re-ingestion. */
   async init(): Promise<void> {
-    if (!config.OPENAI_API_KEY) {
-      log("init_no_api_key", { hint: "ingest/chat will return 503 until configured" });
+    if (!hasCredentials(config)) {
+      log("init_no_credentials", {
+        provider: config.MODEL_PROVIDER,
+        hint: "ingest/chat will return 503 until configured",
+      });
       return;
     }
-    await this.ensureIndex().load();
+    await this.ensureIndex().load(resolvedModelNames(config).embeddings);
   }
 
   status() {
@@ -70,7 +59,8 @@ export class AssistantService {
     return {
       ready: Boolean(stats),
       index: stats,
-      models: { chat: config.CHAT_MODEL, embeddings: config.EMBEDDING_MODEL },
+      provider: config.MODEL_PROVIDER,
+      models: resolvedModelNames(config),
       retrieval: { topK: config.TOP_K, scoreThreshold: config.SCORE_THRESHOLD },
     };
   }
@@ -108,7 +98,7 @@ export class AssistantService {
       documents,
       loaded.label,
       loaded.files.length,
-      config.EMBEDDING_MODEL,
+      resolvedModelNames(config).embeddings,
     );
     const durationMs = Date.now() - started;
     log("ingest_done", { source: loaded.label, durationMs });
