@@ -85,7 +85,7 @@ export class CodebaseIndex {
   }
 
   /** Load a previously persisted index from disk, if present. */
-  async load(): Promise<boolean> {
+  async load(expectedEmbeddingModel?: string): Promise<boolean> {
     let raw: string;
     try {
       raw = await fs.readFile(this.persistPath, "utf8");
@@ -93,6 +93,19 @@ export class CodebaseIndex {
       return false;
     }
     const persisted = JSON.parse(raw) as PersistedIndex;
+    // Embedding vectors are only comparable within the same model: refuse to
+    // load an index built with a different one (e.g. after switching providers).
+    if (
+      expectedEmbeddingModel &&
+      persisted.metadata.embeddingModel !== expectedEmbeddingModel
+    ) {
+      log("index_model_mismatch", {
+        indexedWith: persisted.metadata.embeddingModel,
+        currentModel: expectedEmbeddingModel,
+        action: "ignoring persisted index; re-ingest to rebuild",
+      });
+      return false;
+    }
     const docs = persisted.vectors.map(
       (v) => new Document({ pageContent: v.content, metadata: v.metadata }),
     );

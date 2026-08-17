@@ -57,6 +57,20 @@ describe("CodebaseIndex", () => {
     await expect(fs.access(persistPath)).rejects.toThrow();
   });
 
+  it("refuses to load an index built with a different embedding model", async () => {
+    const index = new CodebaseIndex(new FakeEmbeddings(), persistPath);
+    await index.replaceAll(docs, "local:/repo", 2, "fake-model");
+
+    const wrongModel = new CodebaseIndex(new FakeEmbeddings(), persistPath);
+    expect(await wrongModel.load("some-other-model")).toBe(false);
+    expect(wrongModel.isReady).toBe(false);
+
+    const rightModel = new CodebaseIndex(new FakeEmbeddings(), persistPath);
+    expect(await rightModel.load("fake-model")).toBe(true);
+    expect(rightModel.isReady).toBe(true);
+    await index.clear();
+  });
+
   it("load returns false when no snapshot exists", async () => {
     const index = new CodebaseIndex(new FakeEmbeddings(), path.join(dir, "missing.json"));
     expect(await index.load()).toBe(false);
