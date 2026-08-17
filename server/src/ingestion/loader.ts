@@ -34,7 +34,7 @@ async function walk(dir: string, root: string, files: CodeFile[]): Promise<void>
       if (stat.size === 0 || stat.size > config.MAX_FILE_BYTES) continue;
       const content = await fs.readFile(full, "utf8");
       // Skip files with NUL bytes — almost certainly binary misdetection.
-      if (content.includes("")) continue;
+      if (content.includes("\0")) continue;
       files.push({ path: path.relative(root, full), content, language });
     }
   }

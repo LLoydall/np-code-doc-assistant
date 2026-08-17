@@ -44,7 +44,7 @@ describe("loadLocalDirectory", () => {
     await fs.writeFile(path.join(root, "README.md"), "# hello\n");
     await fs.writeFile(path.join(root, "node_modules", "dep", "index.js"), "module.exports = {};\n");
     await fs.writeFile(path.join(root, "image.png"), "not really a png");
-    await fs.writeFile(path.join(root, "binary.ts"), "has nul  byte");
+    await fs.writeFile(path.join(root, "binary.ts"), Buffer.from("has nul \0 byte"));
   });
 
   afterAll(async () => {
