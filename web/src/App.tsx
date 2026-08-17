@@ -72,6 +72,19 @@ export default function App() {
           </div>
         </div>
         <IngestPanel status={status} onIngested={refreshStatus} />
+        {status && (
+          <div className="status-card">
+            <h2>Model provider</h2>
+            <dl>
+              <dt>Provider</dt>
+              <dd>{status.provider === "huggingface" ? "HuggingFace" : "OpenAI"}</dd>
+              <dt>Chat</dt>
+              <dd className="mono break">{status.models.chat}</dd>
+              <dt>Embeddings</dt>
+              <dd className="mono break">{status.models.embeddings}</dd>
+            </dl>
+          </div>
+        )}
         {status?.ready && status.index && (
           <div className="status-card">
             <h2>Indexed codebase</h2>

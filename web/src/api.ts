@@ -25,6 +25,7 @@ export interface StatusResponse {
     chunkCount: number;
     embeddingModel: string;
   } | null;
+  provider: "openai" | "huggingface";
   models: { chat: string; embeddings: string };
   retrieval: { topK: number; scoreThreshold: number };
 }
