@@ -42,9 +42,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...init,
   });
-  const body = await res.json().catch(() => ({}));
+  const isJson = (res.headers.get("content-type") ?? "").includes("application/json");
+  const body = isJson ? await res.json().catch(() => ({})) : {};
   if (!res.ok) {
     throw new Error((body as { error?: string }).error ?? `Request failed: HTTP ${res.status}`);
+  }
+  if (!isJson) {
+    // A static host answering API paths with index.html would otherwise
+    // surface as an inscrutable crash downstream.
+    throw new Error("The API returned a non-JSON response — is the backend running?");
   }
   return body as T;
 }
