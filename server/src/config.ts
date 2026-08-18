@@ -1,6 +1,11 @@
-import "dotenv/config";
 import path from "node:path";
+import { config as loadEnvFiles } from "dotenv";
 import { z } from "zod";
+
+// Shared configuration lives in the repo-root .env (also used by the Vite dev
+// proxy and docker compose); server/.env may override individual values.
+// dotenv never overrides real environment variables, and earlier paths win.
+loadEnvFiles({ path: [path.resolve(".env"), path.resolve("../.env")] });
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3001),
@@ -16,7 +21,7 @@ const envSchema = z.object({
   // HuggingFace provider settings (used when MODEL_PROVIDER=huggingface).
   HF_TOKEN: z.string().optional(),
   HF_CHAT_MODEL: z.string().default("meta-llama/Llama-3.1-8B-Instruct"),
-  HF_EMBEDDING_MODEL: z.string().default("sentence-transformers/all-MiniLM-L6-v2"),
+  HF_EMBEDDING_MODEL: z.string().default("BAAI/bge-small-en-v1.5"),
   // Router root; chat uses `${HF_BASE_URL}/v1`, embeddings `${HF_BASE_URL}/hf-inference`.
   HF_BASE_URL: z.string().url().default("https://router.huggingface.co"),
   // Optional token for private GitHub repos.

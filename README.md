@@ -23,7 +23,7 @@ token (with Inference Providers access).
 **Option A — Docker (everything in one container):**
 
 ```sh
-echo "OPENAI_API_KEY=sk-..." > .env   # or: MODEL_PROVIDER=huggingface + HF_TOKEN=hf_...
+cp .env.example .env   # add OPENAI_API_KEY, or set MODEL_PROVIDER=huggingface + HF_TOKEN
 docker compose up --build
 # open http://localhost:3001
 ```
@@ -31,11 +31,15 @@ docker compose up --build
 **Option B — local dev:**
 
 ```sh
-cd server && cp .env.example .env   # add OPENAI_API_KEY, or set MODEL_PROVIDER=huggingface + HF_TOKEN
-npm install && npm run dev          # API on :3001
-
-cd web && npm install && npm run dev  # UI on :5173 (proxies /api to :3001)
+cp .env.example .env                  # shared config: server, Vite proxy and compose all read it
+cd server && npm install && npm run dev   # API on :$PORT (default 3001)
+cd web && npm install && npm run dev      # UI on :5173 (proxies /api to :$PORT)
 ```
+
+Configuration is a single root `.env`. The server additionally reads
+`server/.env` as an override, and real environment variables win over both;
+the Vite dev proxy resolves the backend port from the same files, so changing
+`PORT` in one place keeps everything in sync.
 
 Then, in the UI:
 
@@ -105,11 +109,14 @@ configurable, so any OpenAI-compatible gateway (Azure OpenAI, a LiteLLM proxy,
 etc.) works without code changes.
 
 **Embeddings: `text-embedding-3-small` (OpenAI) or
-`sentence-transformers/all-MiniLM-L6-v2` (HuggingFace).** Considered:
+`BAAI/bge-small-en-v1.5` (HuggingFace).** Considered:
 `text-embedding-3-large`, running open-source models fully locally. The small
 OpenAI model is cheap, fast, and strong on code; the large model's gains don't
-justify 4× the cost for this use case. On the HF side, embeddings call the
-router's feature-extraction pipeline through a small `Embeddings` implementation
+justify 4× the cost for this use case. On the HF side, the default is the most
+downloaded feature-extraction model on the Inference Providers router (384
+dims, ~33M params — same class as MiniLM, stronger on MTEB; MiniLM itself is
+only mapped to the sentence-similarity task there, not usable as an embedder).
+Embeddings call the router through a small `Embeddings` implementation
 (`server/src/rag/hfEmbeddings.ts`) written directly over `fetch` — the
 `@langchain/community` package was deliberately rejected here because its peer
 dependency ranges conflict with the rest of this tree, and the actual
