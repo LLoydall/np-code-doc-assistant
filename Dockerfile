@@ -24,9 +24,12 @@ COPY --from=server-build /build/server/dist ./dist
 COPY --from=server-build /build/server/package.json ./package.json
 COPY --from=web-build /build/web/dist ./public
 
-# Vector index snapshots live here; mount a volume to persist them.
+# Vector index snapshots live here; mount a volume to persist them
+# (docker run -v, compose `volumes:`, or a Railway Volume at /app/data).
+# No VOLUME directive: some platforms (Railway) reject it, and it is only
+# metadata — the dir is pre-created with the right ownership instead.
 ENV DATA_DIR=/app/data
-VOLUME ["/app/data"]
+RUN mkdir -p /app/data && chown node:node /app/data
 
 EXPOSE 3001
 USER node

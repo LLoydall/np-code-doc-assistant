@@ -41,6 +41,19 @@ Configuration is a single root `.env`. The server additionally reads
 the Vite dev proxy resolves the backend port from the same files, so changing
 `PORT` in one place keeps everything in sync.
 
+**Option C — Railway:**
+
+1. Create a new Railway project from this repo — it auto-detects the root
+   `Dockerfile` and injects `PORT` at runtime (the server already honours it).
+2. Add a **Railway Volume** mounted at `/app/data` so the vector index
+   survives redeploys (without one, the index is rebuilt per deploy).
+3. Set variables: `OPENAI_API_KEY`, or `MODEL_PROVIDER=huggingface` + `HF_TOKEN`
+   (plus optional `GITHUB_TOKEN`).
+
+The Dockerfile intentionally has no `VOLUME` directive — Railway's builder
+rejects it, and it's only metadata everywhere else (compose declares its own
+volume; `docker run -v` never needed it).
+
 Then, in the UI:
 
 1. Paste a GitHub URL (e.g. `https://github.com/expressjs/express`) or a local
