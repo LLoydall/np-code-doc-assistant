@@ -1,0 +1,10 @@
+# Railway deployment config. Inert everywhere else — the Dockerfile remains
+# platform-neutral; this just stops Railpack from auto-detecting the Vite app
+# and serving it as a static site with no API behind it.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/api/health"
+healthcheckTimeout = 100

@@ -43,8 +43,10 @@ the Vite dev proxy resolves the backend port from the same files, so changing
 
 **Option C — Railway:**
 
-1. Create a new Railway project from this repo — it auto-detects the root
-   `Dockerfile` and injects `PORT` at runtime (the server already honours it).
+1. Create a new Railway project from this repo — `railway.toml` pins the
+   builder to the root `Dockerfile` (without it, Railpack can misdetect the
+   Vite app and serve it as a static site with no API). Railway injects
+   `PORT` at runtime, which the server already honours.
 2. Add a **Railway Volume** mounted at `/app/data` so the vector index
    survives redeploys (without one, the index is rebuilt per deploy).
 3. Set variables: `OPENAI_API_KEY`, or `MODEL_PROVIDER=huggingface` + `HF_TOKEN`
