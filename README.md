@@ -262,6 +262,7 @@ into docs that are supposed to reflect your own reasoning.
 
 ## What I'd do differently with more time
 
+- Allow multiple concurrent ingestions, with a job queue and per-workspace indexes.
 - Streaming answers over SSE (the graph supports `streamEvents`; the UI already
   has the typing indicator).
 - Incremental ingestion keyed on file hashes, and multiple named indexes with a
